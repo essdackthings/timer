@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Countdown Timer (16:9)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: 'Montserrat', 'Avenir Next', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 600;
+      color: #173660;
+      background-color: #f3f4f6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(0.75rem, 2vw, 1.5rem);
+    }
+
+    button, input {
+      font-family: inherit;
+      font-weight: 600;
+    }
+
+    .stage-wrap {
+      width: min(100%, calc((100dvh - clamp(1.5rem, 4vw, 3rem)) * 16 / 9));
+      max-width: 1280px;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      container-type: inline-size;
+      border-radius: 0.75rem;
+      background-color: #ffffff;
+      border: 1.5px solid #bebecc;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(0.75rem, 2.8cqi, 2rem);
+      user-select: none;
+      box-shadow: 0 12px 32px -12px rgba(23, 54, 96, 0.14);
+      transition: border-color 0.2s ease;
+    }
+
+    .stage.is-finished {
+      border-color: #dc2626;
+    }
+
+    .bg-art {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    .layer {
+      position: relative;
+      z-index: 10;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: clamp(0.75rem, 1.4cqi, 0.875rem);
+      color: #173660;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.25rem 0.625rem;
+      border-radius: 0.375rem;
+      border: 1px solid #bebecc;
+      background-color: rgba(255, 255, 255, 0.92);
+      color: #173660;
+      font-size: inherit;
+      line-height: 1.25;
+    }
+
+    .status-pill {
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 9999px;
+      background-color: #676c8b;
+    }
+
+    .status-dot.is-running {
+      background-color: #16a34a;
+      animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    .status-dot.is-paused {
+      background-color: #d97706;
+    }
+
+    .status-dot.is-danger {
+      background-color: #dc2626;
+    }
+
+    .status-dot.is-pulse {
+      animation: pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .volume-pill {
+      gap: 0.45rem;
+    }
+
+    .sound-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: inherit;
+      line-height: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .sound-toggle:hover {
+      opacity: 0.75;
+    }
+
+    .volume-slider {
+      width: clamp(3.5rem, 8cqi, 5.5rem);
+      height: 0.375rem;
+      accent-color: #173660;
+      cursor: pointer;
+    }
+
+    .volume-readout {
+      font-variant-numeric: tabular-nums;
+      min-width: 3ch;
+      text-align: right;
+    }
+
+    .icon-sm {
+      width: 0.9rem;
+      height: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .center-display {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: auto 0;
+      padding: 0.25rem 0;
+    }
+
+    .time-display {
+      font-size: clamp(3rem, 22cqi, 18rem);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: #173660;
+      transition: color 0.2s ease;
+    }
+
+    .time-display.is-danger {
+      color: #dc2626;
+    }
+
+    .bottom-area {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.5rem, 1.4cqi, 0.875rem);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: clamp(0.35rem, 0.7cqi, 0.5rem);
+      border-radius: 9999px;
+      background-color: #dddedf;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background-color: #173660;
+      transition: background-color 0.2s ease;
+    }
+
+    .progress-fill.is-danger {
+      background-color: #dc2626;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: clamp(0.75rem, 1.4cqi, 0.875rem);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 0.5rem;
+      border: 1px solid #173660;
+      background-color: #173660;
+      color: #ffffff;
+      font-size: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+
+    .btn-primary.is-alarm {
+      background-color: #dc2626;
+      border-color: #dc2626;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.8rem;
+      border-radius: 0.5rem;
+      border: 1px solid #bebecc;
+      background-color: rgba(255, 255, 255, 0.92);
+      color: #173660;
+      font-size: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(221, 222, 223, 0.65);
+    }
+
+    .preset-btn {
+      padding: 0.35rem 0.65rem;
+      border-radius: 0.4rem;
+      border: 1px solid #bebecc;
+      background-color: rgba(255, 255, 255, 0.92);
+      color: #173660;
+      font-size: inherit;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      background-color: rgba(221, 222, 223, 0.65);
+    }
+
+    .preset-btn.is-selected {
+      background-color: #173660;
+      color: #ffffff;
+      border-color: #173660;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <main id="stage" class="stage">
+      <!-- White background with subtle modern geometric accents (#676c8b, #bebecc, #dddedf, #A6a8ab) -->
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1600 900"
+        preserveAspectRatio="xMidYMid slice"
+        class="bg-art"
+      >
+        <rect width="1600" height="900" fill="#ffffff" />
+
+        <!-- Top-left layered soft modern curves -->
+        <path
+          d="M0,0 L430,0 C340,120 245,175 165,295 C105,385 55,445 0,490 Z"
+          fill="#dddedf"
+          opacity="0.7"
+        />
+        <path
+          d="M0,0 L315,0 C245,95 170,145 110,235 C65,305 32,350 0,385 Z"
+          fill="#bebecc"
+          opacity="0.55"
+        />
+        <path
+          d="M0,0 L195,0 C150,65 100,105 60,165 C35,205 15,235 0,255 Z"
+          fill="#676c8b"
+          opacity="0.22"
+        />
+        <circle cx="345" cy="110" r="38" fill="none" stroke="#A6a8ab" stroke-width="2.5" opacity="0.45" />
+
+        <!-- Top-right subtle minimalist accent -->
+        <circle cx="1445" cy="135" r="56" fill="#dddedf" opacity="0.6" />
+        <circle cx="1480" cy="115" r="24" fill="#bebecc" opacity="0.45" />
+        <path
+          d="M1370,70 A95,95 0 0,1 1530,210"
+          fill="none"
+          stroke="#676c8b"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          opacity="0.25"
+        />
+
+        <!-- Bottom-left subtle floating accents -->
+        <circle cx="165" cy="765" r="64" fill="#dddedf" opacity="0.6" />
+        <circle cx="120" cy="795" r="22" fill="#676c8b" opacity="0.2" />
+        <circle cx="240" cy="805" r="10" fill="#A6a8ab" opacity="0.5" />
+
+        <!-- Bottom-right layered soft modern curves -->
+        <path
+          d="M1600,900 L1115,900 C1215,785 1315,720 1405,595 C1475,500 1535,420 1600,365 Z"
+          fill="#dddedf"
+          opacity="0.7"
+        />
+        <path
+          d="M1600,900 L1245,900 C1325,805 1405,745 1475,645 C1525,575 1562,520 1600,480 Z"
+          fill="#bebecc"
+          opacity="0.55"
+        />
+        <path
+          d="M1600,900 L1375,900 C1435,830 1490,780 1535,710 C1565,665 1585,630 1600,605 Z"
+          fill="#676c8b"
+          opacity="0.24"
+        />
+        <circle cx="1275" cy="785" r="44" fill="none" stroke="#A6a8ab" stroke-width="2.5" opacity="0.45" />
+      </svg>
+
+      <!-- Top bar -->
+      <div class="layer top-bar">
+        <div class="pill status-pill">
+          <span id="status-dot" class="status-dot"></span>
+          <span id="status-label">Ready</span>
+        </div>
+
+        <div class="top-right">
+          <div class="pill volume-pill" title="Alarm volume">
+            <button
+              id="sound-btn"
+              type="button"
+              aria-label="Toggle alarm sound"
+              title="Toggle alarm sound"
+              class="sound-toggle"
+            >
+              <svg id="sound-icon-on" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg id="sound-icon-off" class="icon-sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+              <span id="sound-label">Alarm On</span>
+            </button>
+            <input
+              id="volume-slider"
+              type="range"
+              min="0"
+              max="100"
+              value="80"
+              aria-label="Alarm volume"
+              class="volume-slider"
+            />
+            <span id="volume-readout" class="volume-readout">80%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center countdown display -->
+      <div class="layer center-display">
+        <div id="time-display" role="timer" aria-live="off" class="time-display">01:00</div>
+      </div>
+
+      <!-- Bottom progress + controls -->
+      <div class="layer bottom-area">
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-fill"></div>
+        </div>
+
+        <div class="controls-row">
+          <div class="btn-group">
+            <button id="toggle-btn" type="button" class="btn-primary">
+              <svg id="icon-play" class="icon-sm" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+              </svg>
+              <svg id="icon-pause" class="icon-sm hidden" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+              </svg>
+              <svg id="icon-stop" class="icon-sm hidden" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="5" y="5" width="14" height="14" rx="2"></rect>
+              </svg>
+              <span id="toggle-label">Start</span>
+            </button>
+
+            <button id="reset-btn" type="button" class="btn-secondary">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              <span>Reset</span>
+            </button>
+          </div>
+
+          <div id="preset-group" class="btn-group" role="group" aria-label="Preset durations">
+            <button type="button" data-seconds="60" class="preset-btn is-selected">1:00</button>
+            <button type="button" data-seconds="120" class="preset-btn">2:00</button>
+            <button type="button" data-seconds="180" class="preset-btn">3:00</button>
+            <button type="button" data-seconds="540" class="preset-btn">9:00</button>
+            <button type="button" data-seconds="600" class="preset-btn">10:00</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const DEFAULT_DURATION_MS = 60 * 1000;
+      const MAX_ALARM_BURSTS = 20;
+
+      let selectedDurationMs = DEFAULT_DURATION_MS;
+      let remainingMs = selectedDurationMs;
+      let running = false;
+      let finished = false;
+      let alarmActive = false;
+      let alarmVolume = 80;
+      let lastNonZeroVolume = 80;
+      let lastTick = null;
+      let rafId = null;
+      let alarmIntervalId = null;
+      let alarmBurstCount = 0;
+      let audioCtx = null;
+      let masterGain = null;
+
+      const stage = document.getElementById('stage');
+      const timeDisplay = document.getElementById('time-display');
+      const progressBar = document.getElementById('progress-bar');
+      const statusDot = document.getElementById('status-dot');
+      const statusLabel = document.getElementById('status-label');
+      const toggleBtn = document.getElementById('toggle-btn');
+      const toggleLabel = document.getElementById('toggle-label');
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const iconStop = document.getElementById('icon-stop');
+      const resetBtn = document.getElementById('reset-btn');
+      const soundBtn = document.getElementById('sound-btn');
+      const soundLabel = document.getElementById('sound-label');
+      const soundIconOn = document.getElementById('sound-icon-on');
+      const soundIconOff = document.getElementById('sound-icon-off');
+      const volumeSlider = document.getElementById('volume-slider');
+      const volumeReadout = document.getElementById('volume-readout');
+      const presetButtons = Array.from(document.querySelectorAll('.preset-btn'));
+
+      function formatTime(ms) {
+        const totalSeconds = Math.ceil(ms / 1000);
+        const clamped = Math.max(0, totalSeconds);
+        const minutes = Math.floor(clamped / 60);
+        const seconds = clamped % 60;
+        return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+      }
+
+      function updateMasterGain() {
+        if (!audioCtx || !masterGain) return;
+        masterGain.gain.setTargetAtTime(alarmVolume / 100, audioCtx.currentTime, 0.01);
+      }
+
+      function syncSoundUI() {
+        const isAlarmOn = alarmVolume > 0;
+        soundLabel.textContent = isAlarmOn ? 'Alarm On' : 'Alarm Off';
+        soundIconOn.classList.toggle('hidden', !isAlarmOn);
+        soundIconOff.classList.toggle('hidden', isAlarmOn);
+        volumeSlider.value = String(alarmVolume);
+        volumeReadout.textContent = alarmVolume + '%';
+      }
+
+      function ensureAudioCtx() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!audioCtx) {
+            audioCtx = new AudioCtx();
+            masterGain = audioCtx.createGain();
+            const compressor = audioCtx.createDynamicsCompressor();
+            compressor.threshold.setValueAtTime(-12, audioCtx.currentTime);
+            compressor.knee.setValueAtTime(10, audioCtx.currentTime);
+            compressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+            masterGain.connect(compressor);
+            compressor.connect(audioCtx.destination);
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          updateMasterGain();
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playAlarmBurst() {
+        if (alarmVolume <= 0) return;
+        const ctx = ensureAudioCtx();
+        if (!ctx || !masterGain) return;
+        try {
+          const now = ctx.currentTime;
+          const beepCount = 4;
+          const beepDur = 0.09;
+          const gap = 0.06;
+
+          for (let i = 0; i < beepCount; i++) {
+            const start = now + i * (beepDur + gap);
+            const end = start + beepDur;
+
+            const freqs = [
+              { freq: 1046.5, type: 'square', peak: 0.55 },
+              { freq: 2093.0, type: 'square', peak: 0.30 }
+            ];
+
+            freqs.forEach(function (voice) {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = voice.type;
+              osc.frequency.setValueAtTime(voice.freq, start);
+
+              gain.gain.setValueAtTime(0.0001, start);
+              gain.gain.exponentialRampToValueAtTime(voice.peak, start + 0.008);
+              gain.gain.setValueAtTime(voice.peak, end - 0.012);
+              gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+              osc.connect(gain);
+              gain.connect(masterGain);
+              osc.start(start);
+              osc.stop(end + 0.01);
+            });
+          }
+        } catch (_) {
+          // Ignore audio restrictions if blocked
+        }
+      }
+
+      function startAlarm() {
+        if (alarmVolume <= 0) return;
+        stopAlarm(false);
+        alarmActive = true;
+        alarmBurstCount = 0;
+
+        playAlarmBurst();
+        alarmBurstCount += 1;
+
+        alarmIntervalId = setInterval(function () {
+          if (!alarmActive || alarmVolume <= 0 || alarmBurstCount >= MAX_ALARM_BURSTS) {
+            stopAlarm(true);
+            return;
+          }
+          playAlarmBurst();
+          alarmBurstCount += 1;
+        }, 1000);
+      }
+
+      function stopAlarm(shouldRender = true) {
+        if (alarmIntervalId !== null) {
+          clearInterval(alarmIntervalId);
+          alarmIntervalId = null;
+        }
+        alarmActive = false;
+        alarmBurstCount = 0;
+        if (shouldRender) {
+          render();
+        }
+      }
+
+      function renderPresets() {
+        const selectedSeconds = Math.round(selectedDurationMs / 1000);
+        presetButtons.forEach(function (btn) {
+          const isSelected = Number(btn.dataset.seconds) === selectedSeconds;
+          btn.classList.toggle('is-selected', isSelected);
+          btn.setAttribute('aria-pressed', String(isSelected));
+        });
+      }
+
+      function render() {
+        timeDisplay.textContent = formatTime(remainingMs);
+        const pct = Math.max(0, Math.min(100, (remainingMs / selectedDurationMs) * 100));
+        progressBar.style.width = pct.toFixed(2) + '%';
+
+        const isLastTenSeconds = finished || remainingMs <= 10000;
+        timeDisplay.classList.toggle('is-danger', isLastTenSeconds);
+        progressBar.classList.toggle('is-danger', isLastTenSeconds);
+        stage.classList.toggle('is-finished', finished);
+
+        statusDot.classList.remove('is-running', 'is-paused', 'is-danger', 'is-pulse');
+        toggleBtn.classList.remove('is-alarm');
+
+        if (finished) {
+          statusDot.classList.add('is-danger');
+          iconPause.classList.add('hidden');
+
+          if (alarmActive) {
+            statusDot.classList.add('is-pulse');
+            statusLabel.textContent = 'Alarm';
+            toggleLabel.textContent = 'Stop Alarm';
+            toggleBtn.classList.add('is-alarm');
+            iconPlay.classList.add('hidden');
+            iconStop.classList.remove('hidden');
+          } else {
+            statusLabel.textContent = 'Time Up';
+            toggleLabel.textContent = 'Restart';
+            iconPlay.classList.remove('hidden');
+            iconStop.classList.add('hidden');
+          }
+        } else if (running) {
+          statusDot.classList.add(isLastTenSeconds ? 'is-danger' : 'is-running', 'is-pulse');
+          statusLabel.textContent = 'Running';
+          toggleLabel.textContent = 'Pause';
+          iconPlay.classList.add('hidden');
+          iconPause.classList.remove('hidden');
+          iconStop.classList.add('hidden');
+        } else if (remainingMs < selectedDurationMs) {
+          statusDot.classList.add(isLastTenSeconds ? 'is-danger' : 'is-paused');
+          statusLabel.textContent = 'Paused';
+          toggleLabel.textContent = 'Resume';
+          iconPlay.classList.remove('hidden');
+          iconPause.classList.add('hidden');
+          iconStop.classList.add('hidden');
+        } else {
+          statusLabel.textContent = 'Ready';
+          toggleLabel.textContent = 'Start';
+          iconPlay.classList.remove('hidden');
+          iconPause.classList.add('hidden');
+          iconStop.classList.add('hidden');
+        }
+
+        renderPresets();
+      }
+
+      function tick(now) {
+        if (!running) return;
+        const delta = now - lastTick;
+        lastTick = now;
+        remainingMs = Math.max(0, remainingMs - delta);
+
+        if (remainingMs <= 0) {
+          running = false;
+          finished = true;
+          rafId = null;
+          startAlarm();
+          render();
+          return;
+        }
+
+        render();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startTimer() {
+        ensureAudioCtx();
+        stopAlarm(false);
+        if (finished) {
+          remainingMs = selectedDurationMs;
+          finished = false;
+        }
+        if (running) return;
+        running = true;
+        lastTick = performance.now();
+        render();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function pauseTimer() {
+        if (!running) return;
+        running = false;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        render();
+      }
+
+      function toggleTimer() {
+        if (alarmActive) {
+          stopAlarm(true);
+          return;
+        }
+        if (running) {
+          pauseTimer();
+        } else {
+          startTimer();
+        }
+      }
+
+      function resetTimer() {
+        stopAlarm(false);
+        running = false;
+        finished = false;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        remainingMs = selectedDurationMs;
+        render();
+      }
+
+      function selectPreset(seconds) {
+        selectedDurationMs = seconds * 1000;
+        resetTimer();
+      }
+
+      toggleBtn.addEventListener('click', toggleTimer);
+      resetBtn.addEventListener('click', resetTimer);
+
+      presetButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectPreset(Number(btn.dataset.seconds));
+        });
+      });
+
+      soundBtn.addEventListener('click', function () {
+        if (alarmVolume > 0) {
+          lastNonZeroVolume = alarmVolume;
+          alarmVolume = 0;
+          if (alarmActive) {
+            stopAlarm(true);
+          }
+        } else {
+          alarmVolume = lastNonZeroVolume || 80;
+          ensureAudioCtx();
+        }
+        updateMasterGain();
+        syncSoundUI();
+      });
+
+      volumeSlider.addEventListener('input', function () {
+        alarmVolume = Number(volumeSlider.value);
+        if (alarmVolume > 0) {
+          lastNonZeroVolume = alarmVolume;
+          ensureAudioCtx();
+        } else if (alarmActive) {
+          stopAlarm(true);
+        }
+        updateMasterGain();
+        syncSoundUI();
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.target && ((e.target.tagName === 'INPUT' && e.target.type !== 'range') || e.target.tagName === 'TEXTAREA')) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          toggleTimer();
+        } else if (e.key === 'Escape' && alarmActive) {
+          e.preventDefault();
+          stopAlarm(true);
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          resetTimer();
+        }
+      });
+
+      syncSoundUI();
+      render();
+    })();
+  </script>
+</body>
+</html>
